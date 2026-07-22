@@ -15,11 +15,13 @@ if [ ! -f "$BIN" ]; then
     exit 1
 fi
 
-ssh "$PI" 'mkdir -p eurorack-analyzer/assets/fonts'
+ssh "$PI" 'mkdir -p eurorack-analyzer/assets/fonts eurorack-analyzer/monitor eurorack-analyzer/diagnostics'
 # Upload beside the live binary, then rename: overwriting a running
 # executable fails with "text file busy", but a rename always works.
 scp "$BIN" "$PI:eurorack-analyzer/.eurorack-analyzer.new"
 scp assets/fonts/*.ttf "$PI:eurorack-analyzer/assets/fonts/"
+# Keep the health monitor script fresh alongside the binary.
+scp scripts/monitor/eurorack-monitor.py "$PI:eurorack-analyzer/monitor/"
 
 ssh "$PI" 'mv eurorack-analyzer/.eurorack-analyzer.new eurorack-analyzer/eurorack-analyzer && \
     chmod +x eurorack-analyzer/eurorack-analyzer && \

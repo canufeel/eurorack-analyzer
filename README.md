@@ -164,6 +164,44 @@ The container is Debian **Stretch** (same era as the target OS, cross-glibc
 so SDL2/ALSA/glibc versions match the device exactly. A modern base image
 would emit `GLIBC_2.3x` symbols the Pi cannot load — don't "modernize" it.
 
+## Diagnostics & health monitoring
+
+The kiosk install also sets up an always-on health monitor so intermittent
+problems (throttling, overheating, a stalled audio thread) leave a trail on
+disk to analyze after the fact.
+
+Two logs, both persisted under `~/eurorack-analyzer/` on the Pi and rotated:
+
+- **`diagnostics/monitor.log`** — written by `eurorack-monitor.service` every
+  15 s: board temp, throttle flags, core voltage, loadavg, the analyzer's
+  total **and per-thread** CPU, RSS, and cumulative USB-reconnect /
+  under-voltage counts. Runs unprivileged, `Nice=10`.
+- **`metrics.log`** — written by the app every 5 s (via `EURORACK_METRICS`):
+  frame rate, frame-time mean/p95/max, active mode, audio samples/sec, and
+  input RMS.
+
+Collect everything into `./diagnostics/<timestamp>/` in one command
+(run it after observing a problem — logs cover the lead-up):
+
+```sh
+scripts/collect-diagnostics.sh
+```
+
+Reading the data — the two signatures that separate *our code* from the
+*environment*:
+
+- **A thread pegged near 100 %** in `monitor.log` `threads="..."` (or
+  `audio_sps` dropping to 0 in `metrics.log` while `fps` stays ~60) → a
+  runaway in our code. Normal is the render thread ~15–25 %, `cpal_alsa_in`
+  ~1–2 %.
+- **All threads modest while temp climbs / `throttled` is nonzero** → power
+  or cooling, not the app.
+
+`throttled` is a bitmask; low 4 bits = *now*, bits 16–19 = *has occurred*:
+`0x1` under-voltage, `0x2` ARM-freq-capped, `0x4` throttled, `0x8`
+soft-temp-limit. So `0x70005` = under-voltage **now** + throttled **now** +
+all three previously — a power problem, not heat.
+
 ## Architecture
 
 ```
@@ -187,6 +225,7 @@ USB interface → ALSA → cpal callback (lock-free push, no alloc)
   swapped/inverted raw axes onto the screen (values for a HyperPixel 4.0
   with `display_rotate=1` are the defaults)
 - `src/config.rs` — TOML config
+- `src/metrics.rs` — optional per-frame metrics log (see Diagnostics)
 - `src/compat.rs` — linker stub for the Pi's pre-2.0.12 SDL
 
 ## Status

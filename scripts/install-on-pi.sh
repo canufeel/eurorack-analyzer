@@ -19,23 +19,31 @@ set -euo pipefail
 resolve_pi "$@"
 cd "$REPO_ROOT"
 
+ssh "$PI" 'mkdir -p eurorack-analyzer/monitor eurorack-analyzer/diagnostics'
+scp scripts/monitor/eurorack-monitor.py "$PI:eurorack-analyzer/monitor/"
 scp systemd/eurorack-analyzer.service "$PI:/tmp/eurorack-analyzer.service"
+scp systemd/eurorack-monitor.service "$PI:/tmp/eurorack-monitor.service"
 ssh "$PI" '
     set -e
     sudo mv /tmp/eurorack-analyzer.service /etc/systemd/system/eurorack-analyzer.service
+    sudo mv /tmp/eurorack-monitor.service /etc/systemd/system/eurorack-monitor.service
     sudo mkdir -p /etc/systemd/system/getty@tty1.service.d
     printf "[Service]\nExecStart=\nExecStart=-/sbin/agetty --autologin pi --noclear %%I \$TERM\n" \
         | sudo tee /etc/systemd/system/getty@tty1.service.d/99-eurorack-autologin.conf > /dev/null
     sudo systemctl daemon-reload
     sudo systemctl enable eurorack-analyzer
+    sudo systemctl enable eurorack-monitor
     sudo systemctl disable getty@tty1
     if ! grep -q consoleblank /boot/cmdline.txt; then
         sudo sed -i "s/\$/ consoleblank=0/" /boot/cmdline.txt
         echo "console blanking disabled (takes effect after reboot)"
     fi
-    sudo systemctl start eurorack-analyzer
+    # restart (not start): applies unit changes even when already running.
+    sudo systemctl restart eurorack-monitor
+    sudo systemctl restart eurorack-analyzer
     sleep 2
     systemctl is-active eurorack-analyzer
-    echo "kiosk installed — the analyzer now starts on every boot."
+    systemctl is-active eurorack-monitor
+    echo "kiosk + health monitor installed — both start on every boot."
     echo "SSH stays available; undo everything with scripts/uninstall-on-pi.sh"
 '

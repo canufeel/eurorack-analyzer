@@ -2,6 +2,7 @@ mod audio;
 mod compat;
 mod config;
 mod dsp;
+mod metrics;
 #[cfg(target_os = "linux")]
 mod touch;
 mod ui;

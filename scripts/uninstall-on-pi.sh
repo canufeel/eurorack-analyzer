@@ -10,9 +10,10 @@ resolve_pi "$@"
 
 ssh "$PI" '
     set -e
-    sudo systemctl stop eurorack-analyzer 2>/dev/null || true
-    sudo systemctl disable eurorack-analyzer 2>/dev/null || true
+    sudo systemctl stop eurorack-analyzer eurorack-monitor 2>/dev/null || true
+    sudo systemctl disable eurorack-analyzer eurorack-monitor 2>/dev/null || true
     sudo rm -f /etc/systemd/system/eurorack-analyzer.service
+    sudo rm -f /etc/systemd/system/eurorack-monitor.service
     sudo rm -f /etc/systemd/system/getty@tty1.service.d/99-eurorack-autologin.conf
     sudo systemctl daemon-reload
     sudo systemctl enable getty@tty1

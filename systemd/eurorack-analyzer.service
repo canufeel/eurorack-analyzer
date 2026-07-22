@@ -13,6 +13,8 @@ Environment=SDL_VIDEODRIVER=rpi
 # Tells the app it may hand the console back (autologin getty) on a
 # deliberate quit — see main.rs.
 Environment=EURORACK_KIOSK=1
+# Write per-frame performance metrics for the health monitor to correlate.
+Environment=EURORACK_METRICS=/home/pi/eurorack-analyzer/metrics.log
 # Sweep leftovers of a previous tty1 session (autologin shell,
 # EmulationStation) before taking the display; getty's KillMode=process
 # doesn't reap them.

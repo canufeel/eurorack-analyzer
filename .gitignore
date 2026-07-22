@@ -1,5 +1,6 @@
 /target
 /sysroot
+/diagnostics
 .env
 .idea/
 .DS_Store

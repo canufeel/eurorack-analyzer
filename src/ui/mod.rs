@@ -214,6 +214,8 @@ pub fn run(
     let mut events = sdl.event_pump().map_err(anyhow::Error::msg)?;
     let mut drain = vec![0.0f32; 8192];
     let mut frame: u64 = 0;
+    let mut metrics = crate::metrics::Metrics::from_env();
+    let mut frame_start = Instant::now();
 
     // Direct evdev touch. When active, SDL's own finger/mouse events are
     // ignored: the Pi's SDL build turns out to deliver touch too, but in
@@ -325,6 +327,7 @@ pub fn run(
                     break;
                 }
                 app.sliding.push(&drain[..n]);
+                metrics.add_samples(n);
             }
         }
 
@@ -385,6 +388,18 @@ pub fn run(
                 _ => eprintln!("[pitch] none  rms {:.4}", rms),
             }
         }
+
+        if metrics.enabled() {
+            let mode_str = if app.show_settings {
+                "settings"
+            } else {
+                app.mode.label()
+            };
+            let rms = crate::dsp::rms(app.sliding.latest(1024));
+            metrics.record_frame(frame_start.elapsed());
+            metrics.maybe_flush(mode_str, app.audio_ok, rms);
+        }
+        frame_start = Instant::now();
 
         frame += 1;
         if let Some(max) = opts.max_frames {

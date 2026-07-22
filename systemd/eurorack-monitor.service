@@ -1,0 +1,14 @@
+[Unit]
+Description=Eurorack Analyzer health monitor (temp / throttle / per-thread CPU)
+After=multi-user.target
+
+[Service]
+User=pi
+# Low priority so sampling never competes with the analyzer or masks a spike.
+Nice=10
+ExecStart=/usr/bin/python3 /home/pi/eurorack-analyzer/monitor/eurorack-monitor.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
