@@ -1,0 +1,28 @@
+[package]
+name = "eurorack-analyzer"
+version = "0.1.0"
+edition = "2021"
+description = "Eurorack companion: tuner + spectrum analyzer + oscilloscope for Raspberry Pi 3B + HyperPixel"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+cpal = "0.15"
+ringbuf = "0.4"
+rustfft = "6"
+pitch-detection = "0.3"
+sdl2 = { version = "0.37", features = ["ttf"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+dirs = "6"
+
+# Direct touchscreen input on the Pi: the Raspbian SDL 2.0.8+1rpi build has no
+# libudev, so SDL's console (rpi/dispmanx) backend delivers no input events at
+# all — we read the Goodix panel from evdev ourselves.
+[target.'cfg(target_os = "linux")'.dependencies]
+evdev = "0.12"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

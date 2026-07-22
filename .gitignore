@@ -1,0 +1,7 @@
+/target
+/sysroot
+.env
+.idea/
+.DS_Store
+# private design/bench notes — not part of the public repo
+eurorack-analyzer-project-handoff.md

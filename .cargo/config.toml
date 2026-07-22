@@ -1,0 +1,9 @@
+# Desktop builds on macOS: let the linker find Homebrew's SDL2/SDL2_ttf.
+[target.aarch64-apple-darwin]
+rustflags = ["-L", "/opt/homebrew/lib"]
+
+[target.x86_64-apple-darwin]
+rustflags = ["-L", "/usr/local/lib"]
+
+# Pi builds run inside docker/Dockerfile.pi, which supplies the armv7 linker
+# and sysroot via environment variables — nothing needed here.

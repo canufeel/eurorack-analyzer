@@ -1,0 +1,27 @@
+[Unit]
+Description=Eurorack Analyzer (tuner / spectrum / oscilloscope kiosk)
+# Taking tty1's place suppresses the login prompt — and since RetroPie only
+# launches EmulationStation from a tty1 login shell, it never starts either.
+Conflicts=getty@tty1.service
+After=getty@tty1.service multi-user.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/eurorack-analyzer
+# SDL 2.0.8+1rpi renders straight to the display via dispmanx — no X server.
+Environment=SDL_VIDEODRIVER=rpi
+# Tells the app it may hand the console back (autologin getty) on a
+# deliberate quit — see main.rs.
+Environment=EURORACK_KIOSK=1
+# Sweep leftovers of a previous tty1 session (autologin shell,
+# EmulationStation) before taking the display; getty's KillMode=process
+# doesn't reap them.
+ExecStartPre=-/usr/bin/pkill -t tty1
+ExecStart=/home/pi/eurorack-analyzer/eurorack-analyzer --fullscreen
+# on-failure: crashes restart the app, but a deliberate quit (F4/Esc/Q,
+# exit 0) exits to the autologin console instead.
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
